@@ -21,6 +21,10 @@ jobs:
           distribution: temurin
           java-version: '11'
 
+      - name: Use official Maven repositories
+        run: |
+          sed -i '/maven.aliyun.com/d' build.gradle
+
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 

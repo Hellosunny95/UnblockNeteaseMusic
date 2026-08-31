@@ -1,0 +1,54 @@
+name: Build TVBox CE 32-bit
+
+on:
+  push:
+    branches:
+      - tvbox-ce-32bit-build-20260831
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout TVBox CE v1.0.1
+        uses: actions/checkout@v4
+        with:
+          repository: firstlfq/TVBox-CE
+          ref: v1.0.1
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Build armeabi-v7a release
+        run: ./gradlew --no-daemon assembleArmeabiGenericNormalRelease
+
+      - name: Verify APK ABI
+        run: |
+          APK=$(find app/build/outputs/apk -type f -name '*.apk' | head -n 1)
+          echo "APK=$APK"
+          unzip -l "$APK" | grep 'lib/' | awk '{print $4}' | cut -d/ -f2 | sort -u
+          if unzip -l "$APK" | grep -q 'lib/arm64-v8a/'; then
+            echo 'Unexpected arm64-v8a libraries found'
+            exit 1
+          fi
+          if ! unzip -l "$APK" | grep -q 'lib/armeabi-v7a/'; then
+            echo 'No armeabi-v7a libraries found'
+            exit 1
+          fi
+
+      - name: Rename APK
+        run: |
+          APK=$(find app/build/outputs/apk -type f -name '*.apk' | head -n 1)
+          cp "$APK" TVBox_CE_v1.0.1_armeabi-v7a_32bit.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TVBox_CE_v1.0.1_armeabi-v7a_32bit
+          path: TVBox_CE_v1.0.1_armeabi-v7a_32bit.apk
+          if-no-files-found: error

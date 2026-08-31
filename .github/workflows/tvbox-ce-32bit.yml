@@ -23,7 +23,14 @@ jobs:
 
       - name: Prepare Linux build environment
         run: |
-          sed -i '/maven.aliyun.com/d' build.gradle
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('build.gradle')
+          s = p.read_text()
+          needle = '    repositories {\n'
+          s = s.replace(needle, needle + '        maven { url "https://storage.googleapis.com/r8-releases/raw" }\n', 1)
+          p.write_text(s)
+          PY
           printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > local.properties
           sed -i 's#buildPython("D:/Programs/Python/Python38/python.exe")#buildPython("python3")#' pyramid/build.gradle
 
